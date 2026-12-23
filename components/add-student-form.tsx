@@ -8,6 +8,8 @@ import { api } from "../services/api";
 import { showAlert } from "../services/alert";
 import { Student } from "../data/students";
 import FormField from "./form-field";
+import LocationField, { LocationValue } from "./location-field";
+import PhotoCapture from "./photo-capture";
 
 // Shape of the form's own state — note skillsText is a single
 // string here; it gets split into an array only on submit.
@@ -62,7 +64,7 @@ function validateForm(data: FormData): FormErrors {
 
 export default function AddStudentForm() {
     // Week 5: the form dispatches to the global context directly
-    const { dispatch } = useStudents();
+    const { dispatch, scannedStudentId, setScannedStudentId } = useStudents();
 
     // Combined state — all 5 text fields live together
     const [formData, setFormData] = useState<FormData>({
@@ -86,6 +88,9 @@ export default function AddStudentForm() {
     // Boolean flag used purely to trigger the submit effect below
     const [submitTrigger, setSubmitTrigger] = useState(false);
 
+    const [photo, setPhoto] = useState<string | null>(null);
+    const [location, setLocation] = useState<LocationValue | null>(null);
+
     // Generic field updater — one function handles all 5 fields
     const updateField = (field: keyof FormData, value: string) => {
         setFormData((prev) => ({ ...prev, [field]: value }));
@@ -108,6 +113,14 @@ export default function AddStudentForm() {
         const newErrors = validateForm(formData);
         setErrors(newErrors);
     }, [formData]);
+
+    useEffect(() => {
+        if (scannedStudentId) {
+            updateField("studentId", scannedStudentId);
+            setTouched((prev) => ({ ...prev, studentId: true }));
+            setScannedStudentId(null);
+        }
+    }, [scannedStudentId, setScannedStudentId]);
 
     // Derived value — not state, computed fresh every render
     const isFormValid = Object.keys(errors).length === 0 && formData.name.length > 0 && formData.studentId.length > 0;
@@ -146,6 +159,10 @@ export default function AddStudentForm() {
                 .split(",")
                 .map((s) => s.trim())
                 .filter((s) => s.length > 0),
+            avatarUrl: photo ?? undefined, // undefined: the server picks a default avatar
+            location: location?.label || undefined,
+            latitude: location?.latitude,
+            longitude: location?.longitude,
         })
             .then(({ data }) => {
                 if (cancelled) return;
@@ -173,6 +190,8 @@ export default function AddStudentForm() {
             <Text style={styles.heading}>Join the Directory</Text>
             <Text style={styles.subheading}>Fill in your details below to add yourself to StudentDirectory.</Text>
 
+            <PhotoCapture value={photo} onChange={setPhoto} />
+
             <FormField
                 label="Full Name"
                 value={formData.name}
@@ -190,6 +209,11 @@ export default function AddStudentForm() {
                 placeholder="e.g. 22-12345-1"
                 autoCapitalize="none"
                 error={getFieldError("studentId")}
+                rightAccessory={
+                    <Pressable style={styles.scanButton} onPress={() => router.push("/scan-id")}>
+                        <Text style={styles.scanButtonText}>Scan ID</Text>
+                    </Pressable>
+                }
             />
 
             <FormField
@@ -200,6 +224,8 @@ export default function AddStudentForm() {
                 placeholder="e.g. Computer Science"
                 error={getFieldError("department")}
             />
+
+            <LocationField value={location} onChange={setLocation} />
 
             <FormField
                 label="Bio"
@@ -245,6 +271,19 @@ const styles = StyleSheet.create({
     buttonText: {
         color: "#FFFFFF",
         fontSize: 15,
+        fontWeight: "700",
+    },
+    scanButton: {
+        backgroundColor: "#0D9488",
+        borderRadius: 10,
+        paddingHorizontal: 14,
+        paddingVertical: 11,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+    scanButtonText: {
+        color: "#FFFFFF",
+        fontSize: 13,
         fontWeight: "700",
     },
 });

@@ -1,6 +1,6 @@
 // components/student-detail.tsx
 
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useStudents } from "../context/students-context";
 import { Student } from "../data/students";
 import { api } from "../services/api";
@@ -43,11 +43,24 @@ export default function StudentDetail({ student }: StudentDetailProps) {
         ]);
     };
 
+    const hasCoordinates = typeof student.latitude === "number" && typeof student.longitude === "number";
+
+    const handleOpenInMaps = () => {
+        if (!hasCoordinates) return;
+        Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${student.latitude},${student.longitude}`);
+    };
+
     return (
         <View style={styles.card}>
             {/* Header row: name + department */}
             <Text style={styles.name}>{student.name}</Text>
             <Text style={styles.department}>{student.department}</Text>
+            {student.location ? <Text style={styles.location}>📍 {student.location}</Text> : null}
+            {hasCoordinates ? (
+                <Pressable style={styles.mapsButton} onPress={handleOpenInMaps}>
+                    <Text style={styles.mapsButtonText}>Open in Maps</Text>
+                </Pressable>
+            ) : null}
             <Text style={styles.idBadge}>ID: {student.studentId}</Text>
 
             <View style={styles.divider} />
@@ -96,6 +109,23 @@ const styles = StyleSheet.create({
         fontSize: 13,
         color: "#0D9488",
         marginBottom: 6,
+    },
+    location: { fontSize: 13, color: "#64748B", marginTop: 4 },
+    mapsButton: {
+        alignSelf: "flex-start",
+        marginTop: 8,
+        marginBottom: 4,
+        backgroundColor: "#F0FDFA",
+        borderWidth: 1,
+        borderColor: "#0D9488",
+        borderRadius: 8,
+        paddingHorizontal: 12,
+        paddingVertical: 6,
+    },
+    mapsButtonText: {
+        color: "#0D9488",
+        fontSize: 12,
+        fontWeight: "600",
     },
     idBadge: {
         fontSize: 11,
